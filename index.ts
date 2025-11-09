@@ -10,6 +10,41 @@ interface LichessUser {
     username: string;
     createdAt: number; // epoch timestamp
     online?: boolean; // the '?' means this field may not be there
+    perfs?: any;
+    profile?: any;
+    seenAt?: number;
+    playTime?: any;
+    url?: string;
+    count?: any;
+    followable?: boolean;
+    following?: boolean;
+    blocking?: boolean;
+}
+
+/**
+ * Higher order function to measure the time an API call takes and
+ * prints to debug by default.
+ **/
+function withTiming<A extends any[], R>(fn: (...args:A) => Promise<R>): (...args: A) => Promise<R> {
+    const isDebug = process.env.DEBUG === 'true';
+
+    // returns the new async function
+    return async (...args) => {
+        if (isDebug) {
+            return await fn(...args);
+        }
+
+        const timerLabel = `[Timer] ${fn.name}`;
+        console.time(timerLabel);
+
+        try {
+            // now we 'await' the original function's task
+            const result = await fn(...args);
+            return result;
+        } finally {
+            console.timeEnd(timerLabel)
+        }
+    };
 }
 
 async function getPlayerInfo(username: string) {
@@ -39,26 +74,18 @@ async function main() {
         throw new Error("USERNAME is not set in .env");
     }
 
+    const timedPlayerInfo = withTiming(getPlayerInfo)
+
     try {
         console.log(`Fetching info for ${USERNAME}...`);
 
         // pass the username into our get function
-        const userInfo = await getPlayerInfo(USERNAME);
+        const userInfo = await timedPlayerInfo(USERNAME);
 
         console.log("\n--- Got User Info! ---");
 
         const userInfoString = JSON.stringify(userInfo, null, 2);
         console.log(userInfoString);
-
-        // console.log(`ID: ${userInfo.id}`);
-        // console.log(`Username: ${userInfo.username}`);
-
-        // const joinedDate = new Date(userInfo.createdAt);
-        // console.log(`Joined: ${joinedDate.toLocaleDateString()}`);
-
-        // if (userInfo.online !== undefined) {
-        //     console.log(`Currently Online: ${userInfo.online ? "Yes" : "No"}`);
-        // }
     } catch (error) {
         console.error("Something went wrong:", error);
     }
